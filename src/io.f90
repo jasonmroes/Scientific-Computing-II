@@ -1,32 +1,45 @@
-module input_output
+MODULE input_output
 
-use iso_fortran_env, only : int32, real64
+USE iso_fortran_env, ONLY : int32, REAL64
 
-implicit none
+IMPLICIT NONE
 
-private
-public :: mass_objects, x, v, dt, t_end, n_steps
+PRIVATE
+PUBLIC :: mass_objects, x, v, dt, t_end, n_steps
 
 
-integer, parameter :: ik=int32
-integer, parameter :: rk=real64
+INTEGER, PARAMETER :: ik=int32
+INTEGER, PARAMETER :: rk=REAL64
 
-integer(ik), intent(in)  ::  num_objects, n_steps
-real(rk), intent(in) :: dt=0.0, t_end=0.0
+INTEGER(ik), INTENT(in)  ::  num_objects, n_steps
+REAL(rk), INTENT(in) :: dt=0.0, t_end=0.0
 
 ! N is unknown before input subroutine
-real(rk), allocatable :: mass_objects(:) ! array of size N:1
-real(rk), allocatable, dimension(:, :) :: x, v ! array of size N:3
+REAL(rk), ALLOCATABLE :: mass_objects(:) ! array of size N:1
+REAL(rk), ALLOCATABLE, DIMENSION(:, :) :: x, v ! array of size N:3
 
-contains
-    subroutine load_data(fn)
-    character(len=20) :: fn
+CONTAINS
+    SUBROUTINE load_data(fn)
+    CHARACTER(len=20), optional :: fn
+    INTEGER :: ios
 
-
-    if not present(fn) then
+    IF (present(fn)) THEN
         fn = "config.csv"
-        end if
+        END IF
 
-    ! open file and read all the variables. If one variable is missing, report this and exit
-    end subroutine load_data
-end module
+    ! open file and read all the lines
+    ! one line contains a variable name, and
+    open(unit=1, filename=fn, iostat=ios, action='read', status='old')
+        DO
+            read(1, *, iostat=ios) line ! read a line
+            IF (ios /= 0) exit ! end of file exit
+
+            IF (len_trim(line) == 0) CYCLE ! ignore empty lines
+
+            !
+
+        END DO
+    close(1)
+
+    END SUBROUTINE load_data
+END MODULE

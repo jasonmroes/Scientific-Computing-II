@@ -1,13 +1,9 @@
-# Simulation time settings, at least 2 of the 3 are required
-# t in seconds
 dt, 1,
 t_end, 10000,
-#n_steps, 10000
 
 num_objects, 2,
 mass_objeccts=10000, 10000,
 
-#Starting positions and velocities in 3D real space
 
 x=0.0, 0.0, 0.0,    1.0, 0.0, 0.0,
 v=1.0, 0.0, 0.0,    0.0, 1.0, 0.0,
