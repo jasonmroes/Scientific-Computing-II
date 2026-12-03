@@ -16,7 +16,7 @@ INTEGER(ik), INTENT(in)  ::  num_objects, n_steps
 REAL(rk), INTENT(in) :: dt=0.0, t_end=0.0
 
 ! N is unknown before input subroutine
-REAL(rk), ALLOCATABLE :: mass_objects(:) ! array of size N:1
+REAL(rk), ALLOCATABLE :: mass_objects(:) ! array of size N
 REAL(rk), ALLOCATABLE, DIMENSION(:, :) :: x, v ! array of size N:3
 
 CONTAINS
@@ -38,6 +38,21 @@ CONTAINS
 
                 IF (len_trim(line) == 0) CYCLE ! ignore empty lines
 
+                ! Extract the key and associated values from a line
+                call key_value(line)
+
+
+                select case key
+                    !-----integer variables------
+                    case ('dt')
+                        read(line, *, iostat=ios) dt
+                    case ('num_steps')
+                        read(line, *, iostat=ios) n_steps
+                    case ('t_end')
+                        read(line, *, iostat=ios) t_end
+                    case('num_objects')
+                        read(line, *, iostat=ios) num_objects
+                end select
 
             END DO
         close(1)
@@ -58,8 +73,8 @@ CONTAINS
         comma_index = index(line, ",")
 
         ! key is the part to the left of the first comma. After is one or more values
-        key = line(1:comma_index-1)
-        values = line(comma_index+1, len(line))
+        key = trim(line(:comma_index-1))
+        values = line(comma_index+1:)
     END SUBROUTINE
 
 END MODULE
