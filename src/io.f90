@@ -10,6 +10,7 @@ PUBLIC :: mass_objects, x, v, dt, t_end, n_steps
 
 INTEGER, PARAMETER :: ik=int32
 INTEGER, PARAMETER :: rk=REAL64
+INTEGER :: MAX_STRING_LEN = 256
 
 INTEGER(ik), INTENT(in)  ::  num_objects, n_steps
 REAL(rk), INTENT(in) :: dt=0.0, t_end=0.0
@@ -20,26 +21,45 @@ REAL(rk), ALLOCATABLE, DIMENSION(:, :) :: x, v ! array of size N:3
 
 CONTAINS
     SUBROUTINE load_data(fn)
-    CHARACTER(len=20), optional :: fn
-    INTEGER :: ios
+        CHARACTER(len=MAX_STRING_LEN), optional :: fn
+        CHARACTER(len=MAX_STRING_LEN) :: key, values
+        INTEGER :: ios
 
-    IF (present(fn)) THEN
-        fn = "config.csv"
-        END IF
+        IF (present(fn)) THEN
+            fn = "config.csv"
+            END IF
 
-    ! open file and read all the lines
-    ! one line contains a variable name, and
-    open(unit=1, filename=fn, iostat=ios, action='read', status='old')
-        DO
-            read(1, *, iostat=ios) line ! read a line
-            IF (ios /= 0) exit ! end of file exit
+        ! open file and read all the lines
+        ! one line contains a variable name, and
+        open(unit=1, filename=fn, iostat=ios, action='read', status='old')
+            DO
+                read(1, *, iostat=ios) line ! read a line
+                IF (ios /= 0) exit ! end of file exit
 
-            IF (len_trim(line) == 0) CYCLE ! ignore empty lines
+                IF (len_trim(line) == 0) CYCLE ! ignore empty lines
 
-            !
 
-        END DO
-    close(1)
+            END DO
+        close(1)
 
     END SUBROUTINE load_data
+
+    ! ------------ helpers ----------------
+
+    SUBROUTINE key_value(line)
+        ! from a given line (string), split into the key and value parts
+
+        CHARACTER(len=256) :: line, var_name
+        CHARACTER(len=256) :: key, values
+        INTEGER :: comma_index
+
+        print *, trim(line)
+
+        comma_index = index(line, ",")
+
+        ! key is the part to the left of the first comma. After is one or more values
+        key = line(1:comma_index-1)
+        values = line(comma_index+1, len(line))
+    END SUBROUTINE
+
 END MODULE
