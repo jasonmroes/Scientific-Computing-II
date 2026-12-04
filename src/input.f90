@@ -5,78 +5,164 @@ USE iso_fortran_env, ONLY : int32, REAL64
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: mass_objects, x, v, dt, t_end, n_steps
+PUBLIC :: m, x, v, dt, n_steps, t_end, load_data
 
 
 INTEGER, PARAMETER :: ik=int32
-INTEGER, PARAMETER :: rk=REAL64
+INTEGER, PARAMETER :: rk=real64
 INTEGER :: MAX_STRING_LEN = 256
 
-INTEGER(ik), INTENT(in)  ::  num_objects, n_steps
-REAL(rk), INTENT(in) :: dt=0.0, t_end=0.0
+INTEGER(ik)  ::  num_objects = 0, n_steps=0
+REAL(rk) :: dt=0.0, t_end=0.0
 
 ! N is unknown before input subroutine
-! REAL(rk), ALLOCATABLE :: mass_objects(:) ! array of size N
-REAL(rk), ALLOCATABLE, DIMENSION(:, :) :: x, v ! array of size N:3
+REAL(rk), ALLOCATABLE :: m(:) ! array of size N
+REAL(rk), ALLOCATABLE, DIMENSION(:, :) :: x, v ! array of size N, 3
 
 CONTAINS
     SUBROUTINE load_data(fn)
+        INTEGER :: ios
+        INTEGER :: i, j
+
         CHARACTER(len=MAX_STRING_LEN), optional :: fn
         CHARACTER(len=MAX_STRING_LEN) :: line, key, values
-        INTEGER :: ios
+        CHARACTER(len=MAX_STRING_LEN) :: x_str, v_str, m_str
 
-        IF (present(fn)) THEN
+        x_str = ''
+        v_str = ''
+        m_str = ''
+
+        IF (.not. present(fn)) THEN
             fn = "config.csv"
             END IF
 
         ! open file and read all the lines
         open(unit=1, file=fn, iostat=ios, action='read', status='old')
+        IF (ios /= 0) THEN
+            write(*, *) "Error opening data file"
+            return
+        END IF
+
         DO
-            read(1, *, iostat=ios) line ! read a line
-            IF (ios /= 0) exit ! end of file exit
+            read(1, '(A)', iostat=ios) line
+            IF (ios < 0) exit ! Exit at the end of the file
+            IF (ios /= 0) THEN  ! exit on any other read error
+                write(*, *) "Error reading data file"
+                close(1)
+                return
+            END IF
 
             IF (len_trim(line) == 0) CYCLE ! ignore empty lines
 
             ! Extract the key and associated values from a line
-            CALL key_value(line)
+            CALL key_value(line, key, values, ios)
+            IF (ios /= 0) THEN
+                write(*, *) "Error: expected a key followed by comma-separated values"
+                close(1)
+                return
+            END IF
 
-
-            SELECT CASE key
+            SELECT CASE (key)
                 !-----integer variables------
                 CASE ('dt')
-                    read(line, *, iostat=ios) dt
+                    read(values, *, iostat=ios) dt
                 CASE ('num_steps')
-                    read(line, *, iostat=ios) n_steps
+                    read(values, *, iostat=ios) n_steps
                 CASE ('t_end')
-                    read(line, *, iostat=ios) t_end
+                    read(values, *, iostat=ios) t_end
                 CASE ('num_objects')
-                    read(line, *, iostat=ios) num_objects
+                    read(values, *, iostat=ios) num_objects
 
+                !-----arrays, size is still unknown-----
+                !store first, allocate appropriate size array later
+                CASE('x')
+                    x_str = values
+                CASE('v')
+                    v_str = values
+                CASE('m')
+                    m_str = values
+                !-----unknown key------
                 CASE DEFAULT
                     write(*, *) "Error, unknown key: ", key
+                    close(1)
+                    return
             END SELECT
 
+            IF (ios /= 0) THEN
+                write(*, *) "Error: invalid values for key: ", key
+                close(1)
+                return
+            END IF
         END DO
         close(1)
+        
+        IF (num_objects <= 0) THEN
+            write(*, *) "Error: Invalid number of objects"
+            return
+        END IF
+
+        ! If at least 2 of t_end, dt, n_steps are not defined, raise an error and abort
+        ! TODO: Multiline expression for neatness
+        IF((t_end <= 0.0 .and. dt <= 0.0) .or. (t_end <= 0.0 .and. n_steps <= 0.0) .or. (dt <= 0.0 .and. n_steps <= 0.0)) THEN
+            
+            write(*,*) "Error. Define at least two of t_end, dt and n_steps to strictly positive values."
+            return 
+        END IF
+
+        IF (t_end == 0.0) THEN
+            t_end = dt * n_steps
+        
+        ! total steps rounded UP to nearest integer
+        ELSE IF (n_steps == 0) THEN
+            n_steps = ceiling(t_end / dt)
+            
+
+        ELSE IF (dt == 0) THEN
+            dt = t_end / n_steps
+        END IF
+
+        ! Allocate and define appropriately sized arrays
+        allocate(m(num_objects))
+        allocate(x(num_objects, 3))
+        allocate(v(num_objects, 3))
+
+        read(m_str, *, iostat=ios) m
+        IF (ios /= 0) THEN
+            write(*, *) "Error: invalid or missing values for key: m"
+            return
+        END IF
+        read(x_str, *, iostat=ios) ((x(i, j), j=1,3), i=1,num_objects)
+        IF (ios /= 0) THEN
+            write(*, *) "Error: invalid or missing values for key: x"
+            return
+        END IF
+        read(v_str, *, iostat=ios) ((v(i, j), j=1,3), i=1,num_objects)
+        IF (ios /= 0) THEN
+            write(*, *) "Error: invalid or missing values for key: v"
+            return
+        END IF
 
     END SUBROUTINE load_data
 
     ! ------------ helpers ----------------
 
-    SUBROUTINE key_value(line)
+    SUBROUTINE key_value(line, key, values, ios)
         ! from a given line (string), split into the key and value parts
 
-        CHARACTER(len=256) :: line, var_name
-        CHARACTER(len=256) :: key, values
+        CHARACTER(len=*), INTENT(in) :: line
+        CHARACTER(len=*), INTENT(out) :: key, values
+        INTEGER, INTENT(out) :: ios
         INTEGER :: comma_index
 
-        print *, trim(line)
-
         comma_index = index(line, ",")
+        IF (comma_index <= 1) THEN ! invalid comma placement or no comma present
+            ios = 1
+            return
+        END IF
 
-        ! key is the part to the left of the first comma. After is one or more values
-        key = trim(line(:comma_index-1))
-        values = line(comma_index+1:)
+        key = trim(adjustl(line(:comma_index-1)))
+        values = trim(adjustl(line(comma_index+1:)))
+        ios = 0
     END SUBROUTINE
 
 END MODULE
