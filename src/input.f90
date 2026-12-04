@@ -117,7 +117,7 @@ CONTAINS
             n_steps = ceiling(t_end / dt)
             
 
-        ELSE IF (dt == 0) THEN
+        ELSE IF (dt == 0.0) THEN
             dt = t_end / n_steps
         END IF
 
