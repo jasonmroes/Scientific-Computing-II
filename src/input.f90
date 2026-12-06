@@ -24,7 +24,7 @@ CONTAINS
         INTEGER :: ios
         INTEGER :: i, j
 
-        CHARACTER(len=MAX_STRING_LEN), optional :: fn
+        CHARACTER(len=MAX_STRING_LEN), OPTIONAL :: fn
         CHARACTER(len=MAX_STRING_LEN) :: line, key, values
         CHARACTER(len=MAX_STRING_LEN) :: x_str, v_str, m_str
 
@@ -33,7 +33,7 @@ CONTAINS
         m_str = ''
 
         IF (.not. present(fn)) THEN
-            fn = "config.csv"
+            fn = "src/config.csv"
             END IF
 
         ! open file and read all the lines
@@ -126,6 +126,7 @@ CONTAINS
         allocate(x(num_objects, 3))
         allocate(v(num_objects, 3))
 
+        ! Read the values into the arrays. x, v are row vectors
         read(m_str, *, iostat=ios) m
         IF (ios /= 0) THEN
             write(*, *) "Error: invalid or missing values for key: m"
