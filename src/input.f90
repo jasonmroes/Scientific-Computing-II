@@ -5,7 +5,7 @@ USE iso_fortran_env, ONLY : int32, REAL64
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: m, x, v, dt, n_steps, t_end, load_data
+PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data
 
 
 INTEGER, PARAMETER :: ik=int32
@@ -97,7 +97,7 @@ CONTAINS
         close(1)
         
         IF (num_objects <= 0) THEN
-            write(*, *) "Error: Invalid number of objects"
+            write(*, *) "Error: Invalid number of objects", num_objects
             return
         END IF
 
@@ -120,6 +120,18 @@ CONTAINS
         ELSE IF (dt == 0.0) THEN
             dt = t_end / n_steps
         END IF
+
+        ! Verify that defined num_objects and the sizes of m, x and v agree
+        if (num_objects /= comma_counter(m_str)) then
+            write(*, *) "Error: invalid amount of values for: m"
+            return
+        else if (num_objects /= comma_counter(x_str)/3) then
+            write(*, *) "Error: invalid amount of values for: v"
+            return
+        else if (num_objects /= comma_counter(v_str)/3) then
+            write(*, *) "Error: invalid amount of values for: m"
+            return
+        end if
 
         ! Allocate and define appropriately sized arrays
         allocate(m(num_objects))
@@ -150,8 +162,8 @@ CONTAINS
     SUBROUTINE key_value(line, key, values, ios)
         ! from a given line (string), split into the key and value parts
 
-        CHARACTER(len=*), INTENT(in) :: line
-        CHARACTER(len=*), INTENT(out) :: key, values
+        CHARACTER(len=MAX_STRING_LEN), INTENT(in) :: line
+        CHARACTER(len=MAX_STRING_LEN), INTENT(out) :: key, values
         INTEGER, INTENT(out) :: ios
         INTEGER :: comma_index
 
@@ -165,5 +177,26 @@ CONTAINS
         values = trim(adjustl(line(comma_index+1:)))
         ios = 0
     END SUBROUTINE
+
+    INTEGER FUNCTION comma_counter(line)
+    ! count the amount of commas and thus values in a given string
+        CHARACTER(len=MAX_STRING_LEN), INTENT(IN) :: line
+        INTEGER :: i
+
+        comma_counter = 0
+
+        do i = 1, len(line)
+            if (line(i:i) == ',') then
+                comma_counter = comma_counter + 1
+            end if
+        end do
+
+        ! there is one fewer comma than there are values, so long as the string is not empty or empty spaces
+        if (len(trim(line)) /= 0) then
+            comma_counter = comma_counter + 1
+        end if
+
+        return
+    END FUNCTION comma_counter
 
 END MODULE
