@@ -24,17 +24,13 @@ CONTAINS
         INTEGER :: ios
         INTEGER :: i, j
 
-        CHARACTER(len=MAX_STRING_LEN), OPTIONAL :: fn
+        CHARACTER(len=MAX_STRING_LEN), intent(in) :: fn
         CHARACTER(len=MAX_STRING_LEN) :: line, key, values
         CHARACTER(len=MAX_STRING_LEN) :: x_str, v_str, m_str
 
         x_str = ''
         v_str = ''
         m_str = ''
-
-        IF (.not. present(fn)) THEN
-            fn = "src/config.csv"
-            END IF
 
         ! open file and read all the lines
         open(unit=1, file=fn, iostat=ios, action='read', status='old')
@@ -63,6 +59,7 @@ CONTAINS
             END IF
 
             SELECT CASE (key)
+
                 !-----integer variables------
                 CASE ('dt')
                     read(values, *, iostat=ios) dt
