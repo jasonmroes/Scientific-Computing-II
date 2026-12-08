@@ -5,7 +5,7 @@ IMPLICIT NONE
 
 CONTAINS
 
-    REAL FUNCTION f_g(x1, x2, m1, m2)
+    REAL(real64) FUNCTION f_g(x1, x2, m1, m2)
     ! determine gravity between two objects
     REAL(REAL64), intent(IN), dimension(3) :: x1, x2
     REAL(REAL64), intent(IN) :: m1, m2
@@ -22,11 +22,14 @@ CONTAINS
     ELEMENTAL REAL FUNCTION new_position(x, v, a, dt)
     ! elemental: determine per object, per direction component
     ! x_i+1 = x_i + v_i * dt + 0.5 * a_i * dt**2
-
     REAL(REAL64), intent(in) :: x, v, a, dt
     new_position = x + v * dt + 0.5 * a * dt ** 2
     return
     END FUNCTION new_position
+
+
+
+
 
 END MODULE velocity_verlet
 
@@ -35,6 +38,7 @@ END MODULE velocity_verlet
 PROGRAM main
     USE input_output, ONLY : m, x, v, dt, n_steps, t_end, load_data, num_objects
     USE velocity_verlet, ONLY : new_position, f_g
+
     IMPLICIT NONE
 
     CHARACTER(len=256) :: config_file
@@ -44,7 +48,7 @@ PROGRAM main
 
     write(6,'(a)',advance='no') 'Relative path to configuration file, default "run/config.csv": '
     read (*, '(a)') config_file !(a), read the whole line as one string
-    if (len_trim(config_file) == 0) config_file = "run/config.csv"
+    if (len_trim(config_file) == 0) config_file = "run/test_config.csv"
 
    CALL load_data(config_file)
 
@@ -74,6 +78,8 @@ PROGRAM main
     write(*, *) "testing F_g between 1 and 2"
     write(*, *) F_g(x(1, :), x(2, :), m(1), m(2))
 
+    write(*, *) "testing new position (0, 1, 0) velocity x=1, no gravity"
+    WRITE(*,*) new_position(x(1, :), v(1, :), real(0.0, 8), dt)
 
 
 END PROGRAM main
