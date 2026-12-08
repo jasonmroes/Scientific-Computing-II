@@ -3,23 +3,31 @@ MODULE velocity_verlet
 USE iso_fortran_env, ONLY : int32, REAL64
 IMPLICIT NONE
 
+PRIVATE
+PUBLIC :: total_gravity, new_position, acceleration
+
 CONTAINS
 
-    REAL(real64) FUNCTION f_g(x1, x2, m1, m2)
-    ! determine gravity between two objects
-    REAL(REAL64), intent(IN), dimension(3) :: x1, x2
-    REAL(REAL64), intent(IN) :: m1, m2
-    REAL(REAL64)  :: G=6.67430e-11, r_squared
-    INTEGER(int32) :: num_objects
+    FUNCTION total_gravity(x, m, main_index) RESULT(gravity)
+    ! Sum the gravitational force on one object from all other objects.
+    REAL(REAL64), INTENT(IN) :: x(:, :), m(:)
+    INTEGER(INT32), INTENT(IN) :: main_index
+    REAL(REAL64) :: gravity(SIZE(x, 2))
+    REAL(REAL64) :: displacement(SIZE(x, 2)), distance_squared
+    REAL(REAL64), PARAMETER :: G = 6.67430E-11_REAL64
+    INTEGER(INT32) :: i
 
-    ! distance between two objects
-    r_squared = (x1(1) - x2(1))**2  + (x1(2) - x2(2))**2 + (x1(3) - x2(3)**2)
+    gravity = real(0.0, real64)
+    DO i = 1, SIZE(m)
+        IF (i == main_index) CYCLE
 
-    f_g = G * (m1 * m2 / r_squared)
-    END FUNCTION F_g
+        displacement = x(i, :) - x(main_index, :)
+        distance_squared = SUM(displacement ** 2)
+        gravity = gravity + G * m(main_index) * m(i) * displacement / distance_squared ** 1.5_REAL64
+    END DO
+    END FUNCTION total_gravity
 
-
-    ELEMENTAL REAL FUNCTION new_position(x, v, a, dt)
+    ELEMENTAL REAL(REAL64) FUNCTION new_position(x, v, a, dt)
     ! elemental: determine per object, per direction component
     ! x_i+1 = x_i + v_i * dt + 0.5 * a_i * dt**2
     REAL(REAL64), intent(in) :: x, v, a, dt
@@ -28,8 +36,14 @@ CONTAINS
     END FUNCTION new_position
 
 
+    FUNCTION acceleration(x, m, main_index) RESULT(accel)
+    ! Determine acceleration due to gravity per direction.
+    REAL(REAL64), INTENT(IN) :: x(:, :), m(:)
+    INTEGER(INT32), INTENT(IN) :: main_index
+    REAL(REAL64) :: accel(SIZE(x, 2))
 
-
+    accel = total_gravity(x, m, main_index) / m(main_index)
+    END FUNCTION acceleration
 
 END MODULE velocity_verlet
 
@@ -37,12 +51,12 @@ END MODULE velocity_verlet
 
 PROGRAM main
     USE input_output, ONLY : m, x, v, dt, n_steps, t_end, load_data, num_objects
-    USE velocity_verlet, ONLY : new_position, f_g
+    USE velocity_verlet, ONLY : new_position, total_gravity, acceleration
 
     IMPLICIT NONE
 
     CHARACTER(len=256) :: config_file
-    INTEGER :: i
+    REAL(REAL64):: t
 
     !  m, x, v, dt, n_steps, t_end
 
@@ -54,12 +68,11 @@ PROGRAM main
 
     ! check that the matrices were all allocated and thus useable
     IF (.NOT. allocated(m) .OR. .NOT. allocated(x) .OR. .NOT. allocated(v)) THEN
-        WRITE(*, *) 'Failed to load configuration data'
+        WRITE(*, *) 'Failed to load configuration data; m, x, and/or v not allocated'
         RETURN
     END IF
 
-
-
+    DO  t=0,  
 
     !Test print code
     WRITE(*, *) 'dt = ', dt
@@ -75,8 +88,9 @@ PROGRAM main
         WRITE(*, *) v(i, :)
     END DO
 
-    write(*, *) "testing F_g between 1 and 2"
-    write(*, *) F_g(x(1, :), x(2, :), m(1), m(2))
+
+    write(*, *) "testing total_gravity on 1"
+    write(*, *) total_gravity(x, m, 1)
 
     write(*, *) "testing new position (0, 1, 0) velocity x=1, no gravity"
     WRITE(*,*) new_position(x(1, :), v(1, :), real(0.0, 8), dt)
