@@ -1,21 +1,17 @@
 PROGRAM main
     USE iso_fortran_env, ONLY : REAL64
-    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, load_data, num_objects
+    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, load_data, output
     USE velocity_verlet, ONLY : new_position, acceleration, new_velocity
 
     IMPLICIT NONE
 
-    CHARACTER(len=256) :: config_file
     REAL(REAL64), ALLOCATABLE :: a(:, :), a_new(:, :)
     INTEGER :: step, i
 
     !  m, x, v, dt, n_steps, t_end
 
-    write(6,'(a)',advance='no') 'Relative path to configuration file, default "run/config.csv": '
-    read (*, '(a)') config_file !(a), read the whole line as one string
-    if (len_trim(config_file) == 0) config_file = "run/test_config.csv"
 
-   CALL load_data(config_file)
+   CALL load_data()
 
     ! check that the matrices were all allocated and thus useable
     IF (.NOT. allocated(m) .OR. .NOT. allocated(x) .OR. .NOT. allocated(v)) THEN
@@ -29,6 +25,8 @@ PROGRAM main
         a(i, :) = acceleration(x, m, i)
     END DO
 
+    call output(x)
+
     ! ------Main simulation loop --------
     ! determine new positions, then new accelerations, then new velocities
     DO step = 1, n_steps
@@ -39,7 +37,6 @@ PROGRAM main
         v = new_velocity(v, a, a_new, dt)
         a = a_new
     END DO
-
 
     ! test code
     ! WRITE(*, *) 'dt = ', dt

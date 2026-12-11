@@ -5,7 +5,7 @@ USE iso_fortran_env, ONLY : int32, REAL64
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data
+PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data, output
 
 
 INTEGER, PARAMETER :: ik=int32
@@ -20,13 +20,18 @@ REAL(rk), ALLOCATABLE :: m(:) ! array of size N
 REAL(rk), ALLOCATABLE, DIMENSION(:, :) :: x, v ! array of size N, 3
 
 CONTAINS
-    SUBROUTINE load_data(fn)
+    SUBROUTINE load_data()
         INTEGER :: ios
         INTEGER :: i, j
 
-        CHARACTER(len=MAX_STRING_LEN), intent(in) :: fn
+        CHARACTER(len=MAX_STRING_LEN) :: fn
         CHARACTER(len=MAX_STRING_LEN) :: line, key, values
         CHARACTER(len=MAX_STRING_LEN) :: x_str, v_str, m_str
+
+
+        write(6,'(a)',advance='no') 'Relative path to configuration file, default "run/test_config.csv": '
+        read (*, '(a)') fn !(a), read the whole line as one string
+        if (len_trim(fn) == 0) fn = "run/test_config.csv"
 
         x_str = ''
         v_str = ''
@@ -119,14 +124,14 @@ CONTAINS
         END IF
 
         ! Verify that defined num_objects and the sizes of m, x and v agree
-        if (num_objects /= comma_counter(m_str)) then
+        if (num_objects /= value_counter(m_str)) then
             write(*, *) "Error: invalid amount of values for: m"
             return
-        else if (num_objects /= comma_counter(x_str)/3) then
+        else if (num_objects /= value_counter(x_str)/3) then
+            write(*, *) "Error: invalid amount of values for: x"
+            return
+        else if (num_objects /= value_counter(v_str)/3) then
             write(*, *) "Error: invalid amount of values for: v"
-            return
-        else if (num_objects /= comma_counter(v_str)/3) then
-            write(*, *) "Error: invalid amount of values for: m"
             return
         end if
 
@@ -154,6 +159,32 @@ CONTAINS
 
     END SUBROUTINE load_data
 
+    SUBROUTINE output(x, v, time, n_steps)
+        ! Create structured output printed to a filepath
+        ! TODO remove optionals
+        REAL(REAL64), INTENT(IN), optional :: x(:, :), v(:, :), time
+        INTEGER, optional :: n_steps
+        integer :: ios, unit_number=2, i
+        CHARACTER(len=MAX_STRING_LEN) :: save_file_path
+
+        write(6,  '(a)', advance="no") "Relative path to output file, default is run/output.csv: "
+        read (*, '(a)') save_file_path !(a), read the whole line as one string
+
+        if (len_trim(save_file_path) == 0) save_file_path = "run/output.csv"
+
+        ! Will throw an error if an output file already exists to prevent accidental overwriting
+        open(unit=unit_number, file=save_file_path, iostat=ios, action='write', status='new')
+        IF (ios /= 0) THEN
+            write(*, *) "Error creating output file, does it already exist?"
+            return
+        end if
+
+        call store_array_to_csv_line(x, 'x', unit_number)
+
+        close(unit_number)
+
+        END SUBROUTINE output
+
     ! ------------ helpers ----------------
 
     SUBROUTINE key_value(line, key, values, ios)
@@ -175,25 +206,50 @@ CONTAINS
         ios = 0
     END SUBROUTINE
 
-    INTEGER FUNCTION comma_counter(line)
+    INTEGER FUNCTION value_counter(line)
     ! count the amount of commas and thus values in a given string
         CHARACTER(len=MAX_STRING_LEN), INTENT(IN) :: line
         INTEGER :: i
 
-        comma_counter = 0
+        value_counter = 0
 
         do i = 1, len(line)
             if (line(i:i) == ',') then
-                comma_counter = comma_counter + 1
+                value_counter = value_counter + 1
             end if
         end do
 
         ! there is one fewer comma than there are values, so long as the string is not empty or empty spaces
         if (len(trim(line)) /= 0) then
-            comma_counter = comma_counter + 1
+            value_counter = value_counter + 1
         end if
 
         return
-    END FUNCTION comma_counter
+    END FUNCTION value_counter
 
+    SUBROUTINE store_array_to_csv_line(array, var_name, output_unit)
+
+    REAL(REAL64), INTENT(IN) :: array(:,:)
+    CHARACTER(*) :: var_name !len=MAX_STRING_LEN leads to error 'actual string length is shorter ....
+    INTEGER, INTENT(IN) :: output_unit
+
+    INTEGER :: rows, cols, i, j
+
+    rows = SIZE(array, 1)
+    cols = SIZE(array, 2)
+
+    ! Write variable name. Advance no to stay on the same line
+    WRITE(output_unit, '(A)', ADVANCE='NO') TRIM(var_name)
+
+    ! Write array elements
+    DO i = 1, rows
+        DO j = 1, cols
+            WRITE(output_unit, '(",", ES24.16E3)', ADVANCE='NO') array(i,j) !write a comma, then the value with high precision.
+        END DO
+    END DO
+
+    ! Advance write statement. Otherwise leads to NULL bytes and breaks everything :(
+    WRITE(output_unit, *)
+
+END SUBROUTINE store_array_to_csv_line
 END MODULE
