@@ -5,7 +5,7 @@ USE iso_fortran_env, ONLY : int32, REAL64
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data, output
+PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data, store_x
 
 
 INTEGER, PARAMETER :: ik=int32
@@ -159,11 +159,10 @@ CONTAINS
 
     END SUBROUTINE load_data
 
-    SUBROUTINE output(x, v, time, n_steps, save_file_path)
+    SUBROUTINE store_x(x, save_file_path)
         ! Create structured output printed to a filepath
         ! TODO remove optionals
-        REAL(REAL64), INTENT(IN), optional :: x(:, :), v(:, :), time
-        INTEGER, optional :: n_steps
+        REAL(REAL64), INTENT(IN) :: x(:, :)
         integer :: ios, unit_number=2, i
         CHARACTER(len=MAX_STRING_LEN) :: save_file_path
 
@@ -177,11 +176,10 @@ CONTAINS
         end if
 
         call store_array_to_csv_line(x, 'x', unit_number)
-        call store_array_to_csv_line(v, 'v', unit_number)
 
         close(unit_number)
 
-        END SUBROUTINE output
+        END SUBROUTINE store_x
 
     ! ------------ helpers ----------------
 

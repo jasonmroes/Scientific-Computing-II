@@ -1,6 +1,6 @@
 PROGRAM main
     USE iso_fortran_env, ONLY : REAL64
-    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, load_data, output
+    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, load_data, store_x
     USE velocity_verlet, ONLY : new_position, acceleration, new_velocity
 
     IMPLICIT NONE
@@ -33,7 +33,7 @@ PROGRAM main
         a(i, :) = acceleration(x, m, i)
     END DO
 
-    call output(x)
+    call store_x(x, save_file_path)
 
     ! ------Main simulation loop --------
     ! determine new positions, then new accelerations, then new velocities
