@@ -13,6 +13,14 @@ PROGRAM main
 
    CALL load_data()
 
+    ! Initialise output
+    write(6,  '(a)', advance="no") "Relative path to output file, default is run/output.csv: "
+
+    read (*, '(a)') save_file_path !(a), read the whole line as one string
+
+    if (len_trim(save_file_path) == 0) save_file_path = "run/output.csv"
+
+
     ! check that the matrices were all allocated and thus useable
     IF (.NOT. allocated(m) .OR. .NOT. allocated(x) .OR. .NOT. allocated(v)) THEN
         WRITE(*, *) 'Failed to load configuration data; m, x, and/or v not allocated'

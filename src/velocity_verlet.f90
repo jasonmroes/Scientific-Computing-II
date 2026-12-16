@@ -10,8 +10,11 @@ CONTAINS
 
     FUNCTION total_gravity(x, m, main_index) RESULT(gravity)
     ! Sum the gravitational force on one object from all other objects.
+    ! This implementation does recalculate every F_g on every object rather than storing and inverting mutual attraction
+    ! This wastes computations but it is somewhat simpler to implement
+
     REAL(REAL64), INTENT(IN) :: x(:, :), m(:) !position of all objects, size(num_objects, 3) and masses, size(num_objects)
-    INTEGER(INT32), INTENT(IN) :: main_index
+    INTEGER(INT32), INTENT(IN) :: main_index ! Which object
     REAL(REAL64) :: gravity(SIZE(x, 2)) ! Total gravitational force on the main object per direction
     REAL(REAL64) :: displacement(SIZE(x, 2)), distance_squared ! Distance per dimension and distance total squared
     REAL(REAL64), PARAMETER :: G = 6.67430E-11_REAL64
@@ -19,7 +22,7 @@ CONTAINS
 
     gravity = real(0.0, real64)
     DO i = 1, SIZE(m)
-        IF (i == main_index) CYCLE
+        IF (i == main_index) CYCLE ! objects don't attract themselves in a direction
 
         displacement = x(i, :) - x(main_index, :)
         distance_squared = SUM(displacement ** 2)

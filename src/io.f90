@@ -159,7 +159,7 @@ CONTAINS
 
     END SUBROUTINE load_data
 
-    SUBROUTINE output(x, v, time, n_steps)
+    SUBROUTINE output(x, v, time, n_steps, save_file_path)
         ! Create structured output printed to a filepath
         ! TODO remove optionals
         REAL(REAL64), INTENT(IN), optional :: x(:, :), v(:, :), time
@@ -167,19 +167,17 @@ CONTAINS
         integer :: ios, unit_number=2, i
         CHARACTER(len=MAX_STRING_LEN) :: save_file_path
 
-        write(6,  '(a)', advance="no") "Relative path to output file, default is run/output.csv: "
-        read (*, '(a)') save_file_path !(a), read the whole line as one string
+        ! Create new file if it does not yet exist.
+        ! If file already exists, appends to it. Will continue to add to an "old" run!!
+        open(unit=unit_number, file=save_file_path, iostat=ios, action='write', status='unknown', position='append')
 
-        if (len_trim(save_file_path) == 0) save_file_path = "run/output.csv"
-
-        ! Will throw an error if an output file already exists to prevent accidental overwriting
-        open(unit=unit_number, file=save_file_path, iostat=ios, action='write', status='new')
         IF (ios /= 0) THEN
             write(*, *) "Error creating output file, does it already exist?"
             return
         end if
 
         call store_array_to_csv_line(x, 'x', unit_number)
+        call store_array_to_csv_line(v, 'v', unit_number)
 
         close(unit_number)
 
