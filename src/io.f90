@@ -5,14 +5,14 @@ USE iso_fortran_env, ONLY : int32, real64
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data, store_x, print_status
+PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, save_interval, print_interval, load_data, store_x, print_status
 
 
 INTEGER, PARAMETER :: ik=int32
 INTEGER, PARAMETER :: rk=real64
 INTEGER :: MAX_STRING_LEN = 256
 
-INTEGER(ik)  ::  num_objects = 0, n_steps=0
+INTEGER(ik)  ::  num_objects, n_steps, save_interval = 1, print_interval = 1
 REAL(rk) :: dt=0.0, t_end=0.0
 
 ! N is unknown before input subroutine
@@ -74,6 +74,10 @@ CONTAINS
                     read(values, *, iostat=ios) t_end
                 CASE ('num_objects')
                     read(values, *, iostat=ios) num_objects
+                CASE ('save_interval')
+                    read(values, *, iostat=ios) save_interval
+                CASE ('print_interval')
+                    read(values, *, iostat=ios) print_interval
 
                 !-----arrays, size is still unknown-----
                 !store first, allocate appropriate size array later
@@ -171,7 +175,7 @@ CONTAINS
         open(unit=unit_number, file=save_file_path, iostat=ios, action='write', status='unknown', position='append')
 
         if (ios /= 0) then
-            write(*, *) "Error creating output file, does it already exist?"
+            write(*, *) "Error creating output file."
             return
         end if
 

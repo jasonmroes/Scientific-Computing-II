@@ -1,6 +1,6 @@
 PROGRAM main
     USE iso_fortran_env, ONLY : REAL64, INT32
-    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, load_data, store_x, print_status
+    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, save_interval, print_interval, load_data, store_x, print_status
     USE velocity_verlet, ONLY : new_position, acceleration, new_velocity
 
     IMPLICIT NONE
@@ -17,7 +17,7 @@ PROGRAM main
    CALL load_data()
 
     ! Initialise output
-    write(6,  '(a)', advance="no") "Relative path to output file, default is run/output.csv: "
+    write(6,  '(a)', advance="no") "Relative path to output file, default is run/output.csv (!will append to the file if it already exists!): "
 
     read (*, '(a)') save_file_path !(a), read the whole line as one string
 
@@ -36,18 +36,30 @@ PROGRAM main
         a(i, :) = acceleration(x, m, i)
     END DO
 
+    ! Initialise output to file and terminal
     call store_x(x, save_file_path)
-    call print_status(0_ik, step_size, 0.0_rk, n_saved, x)    ! start report
+    n_saved = 1
+    call print_status(0_ik, print_interval, 0.0_rk, n_saved, x)    ! start report
 
     ! ------Main simulation loop --------
     ! determine new positions, then new accelerations, then new velocities
     DO step = 1, n_steps
+        ! ----- velocity verlet -----
         x = new_position(x, v, a, dt)
         DO i = 1, num_objects
             a_new(i, :) = acceleration(x, m, i)
         END DO
         v = new_velocity(v, a, a_new, dt)
         a = a_new
+
+        ! ----- save to file -----
+        if (mod(step, save_interval) == 0 .or. step == n_steps) then
+            call store_x(x, save_file_path)
+            n_saved = n_saved + 1
+        end if
+
+        ! ----- print to terminal -----
+        call print_status(step, print_interval, real(step, rk) * dt, n_saved, x)
     END DO
 
     ! test code
