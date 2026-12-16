@@ -1,11 +1,11 @@
 MODULE input_output
 
-USE iso_fortran_env, ONLY : int32, REAL64
+USE iso_fortran_env, ONLY : int32, real64
 
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data, store_x
+PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, load_data, store_x, print_status
 
 
 INTEGER, PARAMETER :: ik=int32
@@ -159,10 +159,10 @@ CONTAINS
 
     END SUBROUTINE load_data
 
-    SUBROUTINE store_x(x, save_file_path)
+    subroutine store_x(x, save_file_path)
         ! Create structured output printed to a filepath
         ! TODO remove optionals
-        REAL(REAL64), INTENT(IN) :: x(:, :)
+        REAL(rk), INTENT(IN) :: x(:, :)
         integer :: ios, unit_number=2, i
         CHARACTER(len=MAX_STRING_LEN) :: save_file_path
 
@@ -170,7 +170,7 @@ CONTAINS
         ! If file already exists, appends to it. Will continue to add to an "old" run!!
         open(unit=unit_number, file=save_file_path, iostat=ios, action='write', status='unknown', position='append')
 
-        IF (ios /= 0) THEN
+        if (ios /= 0) then
             write(*, *) "Error creating output file, does it already exist?"
             return
         end if
@@ -179,7 +179,36 @@ CONTAINS
 
         close(unit_number)
 
-        END SUBROUTINE store_x
+        end subroutine store_x
+
+        subroutine print_status(step, step_size, time, n_saved, x)
+            ! Print progress at start, end and every step-th increment
+            integer(ik), intent(in) :: step, step_size    ! current increment, printing every step-size-th increment
+            real(rk), intent(in) :: time       ! current simulation time
+            integer(ik), intent(in) :: n_saved ! number of increments written to the output file so far
+            real(rk), intent(in) :: x(:, :)    ! current positions, size (num_objects, 3)
+            integer :: i
+
+            if (step /= 0 .AND. step /= n_steps) then
+                if (step_size <= 0) return
+                if (mod(step, step_size) /= 0) return ! skip 'not at the right time'
+            end if
+
+            write(*, '(A)') repeat('-', 32)
+            if (step == 0) then
+                write(*, '(A)') 'Simulation start'
+            else if (step == n_steps) THEN
+                WRITE(*, '(A)') 'Simulation end'
+            end if
+            write(*, '(A,I0)') 'Number of objects:      ', size(x, 1) ! integer
+            WRITE(*, '(A,I0,A,I0)') 'Step:                   ', step, ' of ', n_steps !string, integer, string, integer
+            WRITE(*, '(A,ES12.5,A,ES12.5,A)') 'Time:                   ', time, ' of ', t_end, ' s' !string, some real, string, some real
+            WRITE(*, '(A,I0)') 'Steps written to file:  ', n_saved !string, integer
+            WRITE(*, '(A)') 'Positions:'
+            DO i = 1, SIZE(x, 1)
+                WRITE(*, '(A,I0,A,3ES15.6)') '  object ', i, ': ', x(i, :) !string, integer, string, array row
+            END DO
+        end subroutine print_status
 
     ! ------------ helpers ----------------
 
@@ -225,7 +254,7 @@ CONTAINS
 
     SUBROUTINE store_array_to_csv_line(array, var_name, output_unit)
 
-    REAL(REAL64), INTENT(IN) :: array(:,:)
+    REAL(rk), INTENT(IN) :: array(:,:)
     CHARACTER(*) :: var_name !len=MAX_STRING_LEN leads to error 'actual string length is shorter ....
     INTEGER, INTENT(IN) :: output_unit
 

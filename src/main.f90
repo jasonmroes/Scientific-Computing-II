@@ -1,12 +1,15 @@
 PROGRAM main
-    USE iso_fortran_env, ONLY : REAL64
-    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, load_data, store_x
+    USE iso_fortran_env, ONLY : REAL64, INT32
+    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, load_data, store_x, print_status
     USE velocity_verlet, ONLY : new_position, acceleration, new_velocity
 
     IMPLICIT NONE
 
+    INTEGER, PARAMETER :: ik=INT32
+    INTEGER, PARAMETER :: rk=REAL64
+    INTEGER :: step, i, n_saved
     REAL(REAL64), ALLOCATABLE :: a(:, :), a_new(:, :)
-    INTEGER :: step, i
+    CHARACTER(LEN=256) :: save_file_path
 
     !  m, x, v, dt, n_steps, t_end
 
@@ -34,6 +37,7 @@ PROGRAM main
     END DO
 
     call store_x(x, save_file_path)
+    call print_status(0_ik, step_size, 0.0_rk, n_saved, x)    ! start report
 
     ! ------Main simulation loop --------
     ! determine new positions, then new accelerations, then new velocities
