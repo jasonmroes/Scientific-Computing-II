@@ -101,9 +101,20 @@ CONTAINS
             END IF
         END DO
         close(1)
-        
+
+        !If these values are not strictly positive, a simulation would fail by definition
         IF (num_objects <= 0) THEN
             write(*, *) "Error: Invalid number of objects", num_objects
+            return
+        END IF
+
+        IF (print_interval <= 0) THEN
+            write(*, *) "Error: Non-positive print interval:", print_interval
+            return
+        END IF
+
+        IF (save_interval <= 0) THEN
+            write(*, *) "Error: Non-positive save interval:", save_interval
             return
         END IF
 

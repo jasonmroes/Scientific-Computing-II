@@ -121,9 +121,9 @@ Returns the velocities after one time step, calculated as defined in the project
 main.f90 contains the program main, which connects the two modules and runs the simulation. It uses input_output for all data handling and velocity_verlet for the physics.
 
 **Program** 
-- Load the input. load_data() prompts for the config file and fills the module variables.
-- Choose the output file. The user is prompted for the output path, with run/output.csv as the default. The prompt warns that an existing file is appended to, not overwritten.
-- Check the load. If m, x or v is not allocated, loading failed and the program stops with a message.
+- Load the input. Prompt user for filepath to the chosen config
+- Choose the output file. If it already exists, it will be appended to.
+- Check the load. If m, x or v is not allocated, loading failed.
 - Initial accelerations. The acceleration of every object at time 0 is computed with acceleration and stored in the array a.
 - Initial output. The starting positions are saved with store_x, the counter n_saved is set to 1, and print_status prints the start report.
 - Main loop over step = 1, ..., n_steps, using the velocity Verlet algorithm:
@@ -136,15 +136,19 @@ main.f90 contains the program main, which connects the two modules and runs the 
 
 The program ends when the loop finishes. The positions in the output file are the results of the simulation.
         
+The config files to investigate the tasks were based on rough estimates based on the real orbital information of the relevant celestial bodies. They are not 'proper' models of the real orbits, as this program needs cartesian velocities and positions rather than orbital parameters such as semi-major axis, perihelion and the like. The estimates place the objects on the x-axis at the average distance to the sun of their entire orbit, with a y-velocity equal to the average velocity in their orbit.
+        
 # Results
-**Sun_jupiter:** dt of 360 seconds works with large interval for save and print. Gives nice orbit 'line'.
+**Sun_jupiter:** dt of a day and less work with large interval for save and print. Gives nice orbit 'line'. A small interval for saving and printing also works, but wastes storage space.
 
-dt of 1 day with save interval of (every) 200 (days) also works, just doesn't store trajectory well because not enough saves. 10 days is a good balance.
+dt of 1 day with save interval of 200 (days) also works, just doesn't store trajectory well because not enough saves. 10 day save interval is a good balance.
+
+for a very large dt, for example 200 days, while jupiter does still stay in orbit around the sun, the speed becomes very unrealistic. For this example, I measured an orbit to take closer to 6 years than the real 11.86 years. The simulation quickly becomes less realistic after this point, and at 1000 days jupiter escapes orbit.
 
 
-max_string length only 256, limits amount of possible bodies
+# Conclusion
 
-**solar_system**: dt of 86400, mercury orbits in 110-100 days
+There are a few ways this project can be significantly improved. If a module is added that allows for input in terms of orbital parameters rather than cartesian coordinates and velocities, this allows for more precise manipulation of the simulations. The program, if it were intended for serious use, should have a more uniform style and adhere to some kind of style norm for ease of interpretation, which is not the case at this point. It could be beneficial if the visualisation was an interactive 3D modele rather than a simple animation.
 
 # AI disclosure
 
