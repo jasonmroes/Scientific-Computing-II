@@ -1,6 +1,6 @@
 PROGRAM main
     USE iso_fortran_env, ONLY : REAL64, INT32
-    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, save_interval, print_interval, load_data, store_x, print_status
+    USE input_output, ONLY : m, x, v, dt, n_steps, t_end, num_objects, save_interval, print_interval, load_data, store_x, print_status, MAX_STRING_LEN
     USE velocity_verlet, ONLY : new_position, acceleration, new_velocity
 
     IMPLICIT NONE
@@ -9,7 +9,7 @@ PROGRAM main
     INTEGER, PARAMETER :: rk=REAL64
     INTEGER :: step, i, n_saved
     REAL(REAL64), ALLOCATABLE :: a(:, :), a_new(:, :)
-    CHARACTER(LEN=256) :: save_file_path
+    CHARACTER(LEN=1024) :: save_file_path
 
     !  m, x, v, dt, n_steps, t_end
 

@@ -5,12 +5,12 @@ USE iso_fortran_env, ONLY : int32, real64
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, save_interval, print_interval, load_data, store_x, print_status
+PUBLIC :: m, x, v, num_objects, dt, n_steps, t_end, save_interval, print_interval, load_data, store_x, print_status, MAX_STRING_LEN
 
 
 INTEGER, PARAMETER :: ik=int32
 INTEGER, PARAMETER :: rk=real64
-INTEGER :: MAX_STRING_LEN = 256
+INTEGER :: MAX_STRING_LEN = 1024
 
 INTEGER(ik)  ::  num_objects, n_steps, save_interval = 1, print_interval = 1
 REAL(rk) :: dt=0.0, t_end=0.0
